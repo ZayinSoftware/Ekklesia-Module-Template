@@ -1,0 +1,197 @@
+# Ekklesia module template
+
+> [!WARNING]
+> **This template targets pre-release Ekklesia packages, under active development.** They are not yet ready for general production deployment. Interfaces, data formats and installation steps may change between releases without a migration path. Do not rely on it for data you cannot afford to lose.
+>
+> **Security issues:** please report them privately; see [SECURITY.md](SECURITY.md). Do not open public issues for vulnerabilities.
+
+A starting point for an Ekklesia module in its own repository. Copy it, rename it, and you have a
+module that builds, tests, validates, and packages on its own, against Ekklesia's published
+module-development packages. You need no Ekklesia checkout and no Ekklesia account.
+
+The template is a small working module, not an empty skeleton. Every part of it is there to show one
+contract, and every part is covered by a test you can keep or replace.
+
+## Start a module
+
+```bash
+git clone <this repository> my-module
+cd my-module
+rm -rf .git && git init -b main        # your module's own history
+corepack enable
+node scripts/rename-module.mjs prayer-wall "Prayer Wall"
+pnpm install --frozen-lockfile
+pnpm verify
+```
+
+`rename-module.mjs` replaces the placeholder id `example` wherever it is an identifier, and prints
+what is still yours to do. `pnpm verify` must pass before and after.
+
+You need **Node.js** in the range `engines.node` declares (`.node-version` names the version CI
+uses) and **pnpm** at the version `packageManager` pins, through Corepack.
+
+## What is in the template
+
+| Path | What it shows |
+| --- | --- |
+| `ekklesia.module.json` | The static manifest (version 10): id, compatibility ranges, one capability, two permissions, one setting, navigation pages, a contribution, and the entrypoints. |
+| `src/server/index.ts` | The backend runtime. One permissioned route, `GET /records`, that reads the module's table and one setting. |
+| `src/schema/` | The module's own Drizzle table (`tables.ts`) and the plain schema metadata Ekklesia loads (`index.ts`). |
+| `drizzle/` | One generated, forward-only migration, and the policy file that classifies it. |
+| `src/ui/` | The management UI: two declared pages, a detail page, links through the host's navigation, and a Settings link. |
+| `src/display/` | A full-screen display, guarded by its own permission. |
+| `src/contributions/summary-card/` | A browser contribution: a piece of this module's UI that another module can mount. |
+| `src/version.ts` | The module's version, written once for all source. |
+| `tests/` | The manifest, runtime, migration, and built-artifact tests, and `identity.test.ts`. |
+| `scripts/validate-module.mjs` | Reads the **built** module the way Ekklesia reads it. |
+| `ci/package.sh` | Builds the Ekklesia Module Package an installation installs. |
+| `.github/workflows/ci.yml` | CI: verify, package, and the template's own rename check. |
+
+The primary UI, the display, and the contribution are each optional, and the build succeeds with
+any of them missing. Dropping one is more than deleting its folder, because the tests assert the
+template's whole shape:
+
+- **Display:** delete `src/display/`, `entrypoints.display`, and the `example.display.view`
+  permission if nothing else uses it.
+- **Contribution:** delete `src/contributions/` and the `contributions` entry.
+- **All UI (backend only):** also delete `src/ui/`, `src/module-styles.d.ts`, `tsconfig.ui.json`,
+  `tsconfig.ui-test.json`, `tests/module-ui.test.ts`, the `ui` entrypoint and `navigation`, the
+  React and module-UI dependencies, and the two UI projects in the `typecheck` script.
+
+Then run `pnpm verify` and remove what now fails: the assertions that name the dropped part in
+`tests/manifest.test.ts`, and in `tests/module-ui.test.ts` both its cases and its place in the shared
+`beforeAll`, which builds all three artifacts and requires each one.
+
+The template declares no storage bucket on purpose. A declared bucket is a real requirement: a
+module that declares one cannot be enabled on an installation without object storage.
+
+## Commands
+
+```bash
+pnpm lint        # Biome, with this repository's biome.json
+pnpm typecheck   # the server, browser, and browser-test projects
+pnpm test        # Vitest
+pnpm build       # tsc, then the module UI build of every declared artifact
+pnpm validate    # after build: the built module and its migrations, as Ekklesia reads them
+pnpm verify      # all five, in that order
+pnpm package     # after a commit: the Module Package and its checksum, in build/module-package/
+```
+
+CI runs exactly these, from a clean checkout.
+
+`pnpm validate` uses only the published SDK parsers. It cannot check what only an installation
+knows: compatibility with that installation, other installed modules' capabilities, or a migration's
+checksum against a database's applied history. Ekklesia checks those when the module is installed.
+
+## One identity, several files
+
+Ekklesia refuses a package whose files disagree about who it is. `tests/identity.test.ts` compares
+these with the manifest, reading each value from the files and hardcoding none, so it keeps working
+after a rename. `tests/module-ui.test.ts` does the same for the built UI artifacts.
+
+| What | Where it is written |
+| --- | --- |
+| Module id | `ekklesia.module.json`; `defineModuleRuntime` in `src/server/index.ts`; `src/schema/index.ts` and `src/schema/tables.ts`; `drizzle/meta/_ekklesia.json`; `defineModuleUi` in `src/ui/index.tsx` and `src/display/index.tsx` |
+| Namespace `<id>.` | Every permission, capability, and contribution id |
+| Table prefix `<id>_` (hyphens become underscores) | Every table, and the migration SQL |
+| Version | `package.json`, `ekklesia.module.json`, `src/version.ts` |
+
+Change the version with `pnpm version:set <version>`, which writes all three.
+
+## Rules the host enforces
+
+These are Ekklesia's rules, not this template's. The
+[module development guide](https://github.com/ZayinSoftware/Ekklesia/blob/main/docs/module-development/README.md)
+is the authority; this is the short list a new module trips over.
+
+- **The module reads nothing from its surroundings.** No environment variable, no database client,
+  no object-storage configuration, no hardcoded Ekklesia URL, no socket of its own. Everything
+  reaches it through the context the host hands `register`, `start`, `stop`, and each route handler.
+- **`register` is declarative.** Declare routes, capabilities, and realtime channels there. Acquire
+  resources in `start`, and release every one of them in `stop`.
+- **The database is the executor you are given.** `context.services.database` is the only way to
+  this module's tables, and it does not exist during `register`. Build Drizzle on it with
+  `moduleDrizzle`. Never import another module's schema.
+- **Migrations are forward-only.** Generate one with `pnpm migration:generate --name=lowercase_name`,
+  review the SQL, and add its tag to `drizzle/meta/_ekklesia.json` as `none` or
+  `approval-required`. A shipped migration is never edited; a change is a new migration. A test
+  pins each migration's checksum so an accidental edit fails. (The script sets
+  `NODE_OPTIONS=--conditions=import` because Drizzle Kit loads the schema with `require`, and
+  `@ekklesia/module-database` 0.2.10 exports itself to `import` only: Ekklesia issue 251. On Windows,
+  run it from a POSIX shell.)
+- **Every route names a permission the manifest declares, and a body limit.** `maxBodyBytes: 0`
+  means "no body accepted".
+- **Navigation belongs to the host.** Declare pages in the manifest and render the page
+  `context.navigation` reports. No tab strip for those pages, no router, no `window.history`.
+- **The UI asks the host.** Relative API paths through `context.api`, never an absolute Ekklesia
+  route. `context.permissions` is a hint for what to show; the server enforces.
+- **Shared look.** Colours and spacing come from `@ekklesia/design-tokens` and `@ekklesia/ui`,
+  never a hardcoded colour. No `window.alert`, `confirm`, or `prompt` (the linter refuses them).
+  Normal user-facing text does not hardcode the product name.
+
+## Compatibility
+
+The template targets the Ekklesia **0.2.10** package train: manifest version 10 and Module Database
+ABI v1. Its manifest claims `platform: ">=0.2.10 <0.3.0"`.
+
+- `package.json` takes the `@ekklesia/*` packages as `^0.2.10` ranges, except `@ekklesia/module-pack`,
+  which is pinned exactly. `pnpm-lock.yaml` pins every package's exact version and integrity, so
+  always install with `--frozen-lockfile` unless you mean to change a dependency.
+- `.npmrc` points the `@ekklesia` scope at Ekklesia's public package registry. Reading it needs no
+  token. Never add a credential to that file; a test refuses one.
+- `pnpm-workspace.yaml` exempts exactly this package train from pnpm's minimum release age. When
+  you move to a newer train, replace those versions; do not widen the exemption.
+
+Contracts newer than this train (scoped permissions, scope directories, relationship grants) are
+shown in Ekklesia's own in-repository example, `templates/module` on its `main` branch. They become
+usable here when the train that carries them is published.
+
+## Packaging
+
+```bash
+git commit ...        # the package records the commit it was built from
+pnpm package
+```
+
+This writes `<id>-<version>-any.tar.gz` and its `.sha256` to `build/module-package/`. That pair is
+what an Ekklesia installation verifies and installs. Copying `dist/` is not enough: the compiled
+server imports the Module SDK and Drizzle by name, and the packager bundles them.
+
+The target is `any` because the template has no native addon. A module that adds one (an image
+library, for example) names the platform it was built for, and the packager refuses the wrong
+choice either way:
+
+```bash
+MODULE_PACK_TARGET=linux-x64-glibc pnpm package
+```
+
+## What is deliberately not here
+
+- **An integration job.** Installing the real package into a real Ekklesia and driving it in a
+  browser needs a pinned platform checkout and Docker. The Signage module's `ci/integration.sh` is
+  the worked example. Add one before you rely on any behaviour only a browser or a real database
+  can show; unit tests passing is not that evidence.
+- **A release workflow.** Tagging and publishing are a maintainer's decision per module. Signage's
+  `Release Signage` workflow is the worked example.
+
+## Habits worth starting with
+
+Each of these comes from a defect found in a real module, after its tests were green.
+
+1. **Anything that waits must know when it will look again.** A state with no timer armed and no
+   event that wakes it is a stuck state, however correct it looked when it was entered.
+2. **Drop in-process state when its row goes.** A timer, cache entry, or map keyed by a database row
+   must be released when that row is deleted, and all of it in `stop`.
+3. **Test the path that really runs.** Fire the timer the code armed, rather than calling the
+   function the timer would have called.
+4. **A fake store cannot prove a transaction.** If you promise that two writes happen together,
+   prove it against a real database.
+5. **Write the comment after the test.** A comment, README, or ADR that describes behaviour no test
+   shows will be wrong sooner than the code.
+6. **An enabled button does something.** If an action means nothing in a state, disable it there.
+
+## License
+
+`package.json` declares `AGPL-3.0-or-later`, the license of Ekklesia and of official Ekklesia
+modules, and `LICENSE` holds its text. The packager is given that file explicitly and copies its
+exact bytes into the package. A module with a different license replaces both.

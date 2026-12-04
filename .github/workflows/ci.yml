@@ -1,0 +1,128 @@
+name: CI
+
+# A standalone module repository: every job installs with --frozen-lockfile from this repository's
+# own pnpm-lock.yaml and takes Ekklesia's module-development packages (@ekklesia/*) from Ekklesia's
+# public package registry (.npmrc). No job fetches Ekklesia's source.
+#
+# The trust rules are the platform's own:
+#   * every action is pinned by a full commit SHA;
+#   * every checkout sets `persist-credentials: false`, and nothing in this workflow pushes;
+#   * no repository, organization, or instance secret is referenced;
+#   * there is no `pull_request_target`.
+#
+# Jobs run on GitHub-hosted runners. This workflow never publishes or changes a release.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Lint, typecheck, test, build, and validate: exactly `pnpm verify`, one step each so a failure
+  # names what failed.
+  verify:
+    name: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          # Nothing here pushes, so the job token must not be left in .git/config.
+          persist-credentials: false
+
+      - name: Set up Node.js at the repository's version
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+
+      # pnpm at exactly the `packageManager` version; @ekklesia/* from the public registry in .npmrc.
+      - name: Install (frozen lockfile)
+        run: |
+          corepack enable
+          corepack install
+          pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck the server, browser, and browser-test projects
+        run: pnpm typecheck
+
+      - name: Test
+        run: pnpm test
+
+      - name: Build the server and the browser artifacts
+        run: pnpm build
+
+      # The built package and its migrations, read the way the platform reads them.
+      - name: Validate the built module and its migrations
+        run: pnpm validate
+
+  # The Ekklesia Module Package an installation would install, built once and kept as an artifact.
+  package:
+    name: package
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js at the repository's version
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Install (frozen lockfile)
+        run: |
+          corepack enable
+          corepack install
+          pnpm install --frozen-lockfile
+
+      - name: Build the Module Package and its checksum
+        run: bash ci/package.sh
+
+      - name: Keep the Module Package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: module-package
+          path: build/module-package/
+          if-no-files-found: error
+          retention-days: 30
+
+  # TEMPLATE ONLY. Proves the template can still be renamed into a working module. A module made
+  # from the template deletes this job, ci/rename-proof.sh, and scripts/rename-module.mjs.
+  rename:
+    name: rename
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js at the repository's version
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Enable pnpm at the repository's version
+        run: |
+          corepack enable
+          corepack install
+
+      - name: Rename a copy of the template and verify it
+        run: bash ci/rename-proof.sh

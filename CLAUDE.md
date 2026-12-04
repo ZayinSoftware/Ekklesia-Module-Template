@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+Guidance for Claude Code and other coding agents working in this repository. It points at
+authoritative sources rather than restating them, because restated details drift. Read the source,
+the tests, `package.json`, and the CI workflow before relying on anything here.
+
+## What this repository is
+
+The template for a standalone Ekklesia **module**: a small working module that a new module starts
+from. It is not part of the Ekklesia platform repository and vendors none of it. It builds against
+the published `@ekklesia/*` module-development packages, ships as one Ekklesia Module Package, and
+reaches PostgreSQL only through the Module Database ABI v1 executor the host hands it.
+
+`README.md` says what each part demonstrates. The contracts themselves are Ekklesia's: its module
+development guide and ADRs are authoritative, and this repository must follow them, not restate
+them differently.
+
+**A module made from this template keeps this file and rewrites this section for itself.**
+
+## Rules for every change
+
+- **Keep it a template.** Every example here exists to show one contract. Do not grow the example
+  into a product, and do not add a second way to do something the template already shows.
+- **Standalone, always.** No `workspace:` dependency, no path into an Ekklesia checkout, no
+  credential in `.npmrc`. `pnpm install --frozen-lockfile && pnpm verify` must pass in a fresh clone.
+- **The rename must keep working.** `scripts/rename-module.mjs` turns the template into a module,
+  and `ci/rename-proof.sh` proves it. A new file that states the module id as an identifier belongs
+  under `src/`, `tests/`, or `drizzle/`, where the rename reaches it. Tests derive the id and version
+  from the manifest where they can, instead of repeating them.
+- **The module reads nothing from its surroundings.** No environment variable, no database client,
+  no object-storage configuration, no hardcoded Ekklesia URL, no socket of its own. Everything comes
+  through the host's context.
+- **Migrations are forward-only.** Never edit a shipped migration. A schema change is a new
+  generated migration with its entry in `drizzle/meta/_ekklesia.json`.
+- **The UI belongs inside the host.** Pages are declared in the manifest; no tab strip for them, no
+  router, no `window.history`. Colours come from the shared design tokens. No browser-native
+  dialogs. Normal user-facing text does not hardcode the product name.
+- **Every defect fix gets a regression test,** through the path that really runs.
+- **Never put a secret, token, private address, or internal hostname** in code, documentation, a
+  commit message, or an issue. This repository is readable without an account.
+
+## Working conventions
+
+- One branch per pull request, from an up-to-date `main`. Do not push to `main`, do not merge your
+  own pull request, and do not create or push a release tag.
+- A change that needs a platform contract change is two pull requests: Ekklesia first, then here.
+  Do not copy platform logic in to avoid that.
+- Something wrong that is outside the task gets an issue in the repository it belongs to, with the
+  evidence and how to reproduce it. Search for an existing issue first.
+
+## Verification
+
+`package.json` and `.github/workflows/ci.yml` are the source of truth. From a clean checkout:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm verify
+bash ci/rename-proof.sh     # the template only
+pnpm package                # needs a commit; writes build/module-package/
+```
+
+A passing unit test is not evidence that a browser or database behaviour works. This template has no
+integration job; `README.md` says what to add before relying on one.
