@@ -43,10 +43,11 @@ them differently.
 
 - One branch per pull request, from an up-to-date `main`. Do not push to `main`, do not merge your
   own pull request, and do not create or push a release tag.
-- Independent tasks may run at the same time; dependencies decide the order. Work each task in its
-  own Git worktree and branch. Coordinate changes to shared files, migrations, and CI workflows with
-  any other branch that changes them, and bring your branch up to date with `main`, its checks
-  passing, before it merges. The module is developed, versioned, and released on its own, against
+- Independent tasks may run at the same time; dependencies decide the order. Work each pull
+  request in its own Git worktree and branch. Coordinate changes to shared files, migrations, and
+  CI workflows with any other branch that changes them. Before a pull request merges, fetch `main`,
+  bring it into the branch when it has advanced, resolve and review every overlap, and get every
+  check passing on the resulting commit. The module is developed, versioned, and released on its own, against
   published Ekklesia contracts only.
 - A change that needs a platform contract change is two pull requests: Ekklesia first, then here.
   Do not copy platform logic in to avoid that.
