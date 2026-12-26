@@ -27,6 +27,15 @@ pnpm verify
 `rename-module.mjs` replaces the placeholder id `example` wherever it is an identifier, and prints
 what is still yours to do. `pnpm verify` must pass before and after.
 
+Before you protect the new repository's `main`:
+
+- Name your own maintainer in `.github/CODEOWNERS`. It names this template's.
+- Delete the `rename` job from `.github/workflows/ci.yml`, with `ci/rename-proof.sh` and
+  `scripts/rename-module.mjs`. A module's required checks are `verify` and `package`. If `rename` stays
+  a required check after its job is gone, nothing can merge.
+
+The workflow already runs for a merge queue (`merge_group`), so you can switch one on.
+
 You need **Node.js** in the range `engines.node` declares (`.node-version` names the version CI
 uses) and **pnpm** at the version `packageManager` pins, through Corepack.
 
@@ -45,7 +54,8 @@ uses) and **pnpm** at the version `packageManager` pins, through Corepack.
 | `tests/` | The manifest, runtime, migration, and built-artifact tests, and `identity.test.ts`. |
 | `scripts/validate-module.mjs` | Reads the **built** module the way Ekklesia reads it. |
 | `ci/package.sh` | Builds the Ekklesia Module Package an installation installs. |
-| `.github/workflows/ci.yml` | CI: verify, package, and the template's own rename check. |
+| `.github/workflows/ci.yml` | CI: verify, package, and the template's own rename check, for pull requests, a merge queue, and `main`. |
+| `.github/CODEOWNERS` | Whose approval counts when `main` requires a code owner's. |
 
 The primary UI, the display, and the contribution are each optional, and the build succeeds with
 any of them missing. Dropping one is more than deleting its folder, because the tests assert the
@@ -117,8 +127,9 @@ is the authority; this is the short list a new module trips over.
   `approval-required`. A shipped migration is never edited; a change is a new migration. A test
   pins each migration's checksum so an accidental edit fails. (The script sets
   `NODE_OPTIONS=--conditions=import` because Drizzle Kit loads the schema with `require`, and
-  `@ekklesia/module-database` 0.2.10 exports itself to `import` only: Ekklesia issue 251. On Windows,
-  run it from a POSIX shell.)
+  `@ekklesia/module-database` 0.2.12 exports itself to `import` only:
+  [Ekklesia #31](https://github.com/ZayinSoftware/Ekklesia/issues/31). On Windows, run it from a
+  POSIX shell.)
 - **Every route names a permission the manifest declares, and a body limit.** `maxBodyBytes: 0`
   means "no body accepted".
 - **Navigation belongs to the host.** Declare pages in the manifest and render the page
@@ -131,20 +142,23 @@ is the authority; this is the short list a new module trips over.
 
 ## Compatibility
 
-The template targets the Ekklesia **0.2.10** package train: manifest version 10 and Module Database
-ABI v1. Its manifest claims `platform: ">=0.2.10 <0.3.0"`.
+The template targets the Ekklesia **0.2.12** package train, the first one on npm: manifest version 10
+and Module Database ABI v1. Its manifest claims `platform: ">=0.2.12 <0.3.0"`.
 
-- `package.json` takes the `@ekklesia/*` packages as `^0.2.10` ranges, except `@ekklesia/module-pack`,
+- `package.json` takes the `@ekklesia/*` packages as `^0.2.12` ranges, except `@ekklesia/module-pack`,
   which is pinned exactly. `pnpm-lock.yaml` pins every package's exact version and integrity, so
   always install with `--frozen-lockfile` unless you mean to change a dependency.
+- Always name a version when you add an `@ekklesia/*` package. npm's `latest` tag is an empty
+  placeholder until Ekklesia has a release that is not a pre-release; the newest one is tagged `next`.
 - `.npmrc` points the `@ekklesia` scope at Ekklesia's public package registry. Reading it needs no
   token. Never add a credential to that file; a test refuses one.
 - `pnpm-workspace.yaml` exempts exactly this package train from pnpm's minimum release age. When
   you move to a newer train, replace those versions; do not widen the exemption.
 
-Contracts newer than this train (scoped permissions, scope directories, relationship grants) are
-shown in Ekklesia's own in-repository example, `templates/module` on its `main` branch. They become
-usable here when the train that carries them is published.
+This train also carries contracts the template does not use: scoped permissions, scope directories,
+relationship grants, and account display names. Ekklesia's own in-repository example shows each one:
+[`templates/module` at `v0.2.12`](https://github.com/ZayinSoftware/Ekklesia/tree/v0.2.12/templates/module).
+Its `main` branch may show contracts that are not published yet.
 
 ## Packaging
 

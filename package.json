@@ -37,20 +37,20 @@
     "version:set": "node scripts/set-version.mjs"
   },
   "dependencies": {
-    "@ekklesia/design-tokens": "^0.2.10",
-    "@ekklesia/module-database": "^0.2.10",
-    "@ekklesia/module-sdk": "^0.2.10",
-    "@ekklesia/module-ui-sdk": "^0.2.10",
-    "@ekklesia/ui": "^0.2.10",
+    "@ekklesia/design-tokens": "^0.2.12",
+    "@ekklesia/module-database": "^0.2.12",
+    "@ekklesia/module-sdk": "^0.2.12",
+    "@ekklesia/module-ui-sdk": "^0.2.12",
+    "@ekklesia/ui": "^0.2.12",
     "drizzle-orm": "0.45.2",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.3",
-    "@ekklesia/module-pack": "0.2.10",
-    "@ekklesia/module-ui-build": "^0.2.10",
-    "@ekklesia/typescript-config": "^0.2.10",
+    "@ekklesia/module-pack": "0.2.12",
+    "@ekklesia/module-ui-build": "^0.2.12",
+    "@ekklesia/typescript-config": "^0.2.12",
     "@types/node": "24.13.3",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
