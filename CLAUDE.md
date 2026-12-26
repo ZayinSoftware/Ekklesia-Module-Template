@@ -41,8 +41,15 @@ them differently.
 
 ## Working conventions
 
-- One branch per pull request, from an up-to-date `main`. Do not push to `main`, do not merge your
-  own pull request, and do not create or push a release tag.
+- One branch per pull request, from an up-to-date `main`. Do not push to `main`, and do not create or
+  push a release tag.
+- `main` merges only through its merge queue, after the maintainer's approval. Agents do not merge, do
+  not add a pull request to the queue, and do not turn on auto-merge.
+- Independent tasks may run at the same time; dependencies decide the order. Work each pull request in
+  its own Git worktree and branch, and coordinate changes to shared files, migrations, and CI
+  workflows with any other branch that makes them. Before a pull request merges, fetch `main`, bring
+  it into the branch when it has advanced, and review every overlap. The module is developed,
+  versioned, and released on its own, against published Ekklesia packages only.
 - A change that needs a platform contract change is two pull requests: Ekklesia first, then here.
   Do not copy platform logic in to avoid that.
 - Something wrong that is outside the task gets an issue in the repository it belongs to, with the
