@@ -193,7 +193,8 @@ Still yours to do:
      ekklesia.module.json and package.json.
   3. Replace the example feature (records, the About page, the display, the summary card) with your
      own. Rename the example React components (ExampleApp, ExampleDisplay) as you go, and set
-     probe_route in ci/integration.sh to one of your own routes.
+     probe_route in ci/integration.sh to one of your own routes. Its data check knows only the
+     example's table: add one for your own (README.md, "Testing inside Ekklesia").
   4. Before the first release, replace the example migration with your own schema's: delete
      drizzle/0000_initial.sql and drizzle/meta/, then run pnpm migration:generate --name=initial
      and write drizzle/meta/_ekklesia.json again. Never edit a migration after it has shipped.

@@ -9,8 +9,13 @@
 # builds the platform image, which holds no module, and starts it with a disposable PostgreSQL and
 # object store. It verifies and installs the package, applies the module's migrations, and opens the
 # module's pages, Settings, and display in a real browser. Then it restarts the server, recreates its
-# containers, disables, enables, removes, and reinstalls the module, and checks that the module's data
-# is still there. It removes everything it started.
+# containers, disables, enables, removes, and reinstalls the module, and checks that the module answers
+# and its migration history is kept. It removes everything it started.
+#
+# IT DOES NOT CHECK YOUR MODULE'S DATA. That test writes a row and reads it back at every step only for
+# the template's own `example_records` table, under the id `example`. For any other module it asks
+# `probe_route` for a 200, and an empty list answers 200 too. Before you say that your module's data
+# survives a restart or a reinstallation, add a check that writes through your own API and reads it back.
 set -Eeuo pipefail
 
 # One GET route of this module that answers 200 to the installation's owner while the module has no
@@ -30,14 +35,7 @@ fail() {
 release="$(cd -- "$release" 2>/dev/null && pwd)" || fail "run bash ci/package.sh first."
 module_id="$(node -e 'process.stdout.write(JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).id)' "$root/ekklesia.module.json")"
 
-mapfile -t archives < <(find "$release" -maxdepth 1 -type f -name "$module_id-*.tar.gz" -print)
-[[ "${#archives[@]}" -eq 1 ]] || fail "expected exactly one Module Package. Run bash ci/package.sh first."
-archive="$(basename -- "${archives[0]}")"
-(cd "$release" && sha256sum --check --strict "$archive.sha256") || fail "the package does not match its checksum."
-# CI names the digest the package job reported, so these are the exact bytes that job built.
-digest="$(sha256sum "$release/$archive" | cut -d' ' -f1)"
-[[ -z "${EXPECTED_PACKAGE_SHA256:-}" || "$digest" == "$EXPECTED_PACKAGE_SHA256" ]] ||
-  fail "$archive is not the package the package job built."
+archive="$(bash "$root/ci/received-package.sh" "$release" "$module_id")" || exit 1
 
 version="$(sed -n 's/^EKKLESIA_PLATFORM_TAG=v//p' "$root/ci/platform.env")"
 echo "integration: installing $archive into Ekklesia $version"
@@ -49,3 +47,10 @@ EKKLESIA_SMOKE_PLATFORM_VERSION="$version" \
   EKKLESIA_SMOKE_MODULE_ID="$module_id" \
   EKKLESIA_SMOKE_MODULE_PROBE_PATH="/api/v1/modules/$module_id/$probe_route" \
   bash scripts/smoke-deploy.sh
+
+# The id is spelled out, not read from the manifest: it is the one Ekklesia's test knows a table for.
+if [[ "$module_id" == example ]]; then
+  echo "integration: $module_id installs, runs, and keeps its data in Ekklesia $version."
+else
+  echo "integration: $module_id installs and runs in Ekklesia $version. Its data was not checked."
+fi
