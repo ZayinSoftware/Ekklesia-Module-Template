@@ -4,6 +4,7 @@ import type { ModuleDatabaseExecutor } from "@ekklesia/module-database";
 import {
   ANONYMOUS_PRINCIPAL,
   type CapabilityId,
+  createModuleAuthorizationRecorder,
   EMPTY_MODULE_CONFIGURATION,
   EMPTY_MODULE_STORAGE,
   type ModuleConfiguration,
@@ -180,6 +181,8 @@ describe("module template", () => {
       database: fakeModuleDatabase(fakeRows),
     });
     const context: ModuleRouteHandlerContext<ModuleDatabaseExecutor> = Object.freeze({
+      // This route is unscoped: it never asks, so a recorder with no answers is enough.
+      authorization: createModuleAuthorizationRecorder({}).authorization,
       config: EMPTY_MODULE_CONFIGURATION,
       moduleId: "example",
       params: Object.freeze({}),
@@ -225,6 +228,7 @@ describe("module template", () => {
       keys: () => Object.freeze(["greeting"]),
     });
     const context: ModuleRouteHandlerContext<ModuleDatabaseExecutor> = Object.freeze({
+      authorization: createModuleAuthorizationRecorder({}).authorization,
       config,
       moduleId: "example",
       params: Object.freeze({}),

@@ -94,3 +94,16 @@ describe("module identity", () => {
     expect(await readText(".npmrc")).not.toMatch(/_auth|_password|:username/iu);
   });
 });
+
+describe("merging to main", () => {
+  // A merge queue waits for the required checks on its own commit. A workflow that never starts there
+  // leaves every pull request waiting until the queue drops it.
+  it("runs CI for a merge queue", async () => {
+    const workflow = await readText(".github/workflows/ci.yml");
+    expect(workflow).toMatch(/^ {2}merge_group:\n {4}types:\n {6}- checks_requested$/mu);
+  });
+
+  it("names a code owner for every file", async () => {
+    expect(await readText(".github/CODEOWNERS")).toMatch(/^\* @\S+$/mu);
+  });
+});

@@ -12,8 +12,14 @@ name: CI
 #
 # Jobs run on GitHub-hosted runners. This workflow never publishes or changes a release.
 
+# A merge queue asks for checks on the commit it would put on `main`, and merges only when every
+# required check passes there. Nothing here decides by event, so a merge group runs exactly what a pull
+# request runs. Until a repository's queue is switched on, the `merge_group` trigger never fires.
 on:
   pull_request:
+  merge_group:
+    types:
+      - checks_requested
   push:
     branches:
       - main
@@ -102,7 +108,8 @@ jobs:
           retention-days: 30
 
   # TEMPLATE ONLY. Proves the template can still be renamed into a working module. A module made
-  # from the template deletes this job, ci/rename-proof.sh, and scripts/rename-module.mjs.
+  # from the template deletes this job, ci/rename-proof.sh, and scripts/rename-module.mjs, and does
+  # not list `rename` among its required checks: a queue would wait for a check that never starts.
   rename:
     name: rename
     needs: verify

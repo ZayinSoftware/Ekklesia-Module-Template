@@ -196,4 +196,6 @@ Still yours to do:
   4. Before the first release, replace the example migration with your own schema's: delete
      drizzle/0000_initial.sql and drizzle/meta/, then run pnpm migration:generate --name=initial
      and write drizzle/meta/_ekklesia.json again. Never edit a migration after it has shipped.
-  5. Delete scripts/rename-module.mjs. It has done its job.`);
+  5. Delete scripts/rename-module.mjs, ci/rename-proof.sh, and the "rename" job in
+     .github/workflows/ci.yml. They have done their job.
+  6. Name your own maintainer in .github/CODEOWNERS.`);

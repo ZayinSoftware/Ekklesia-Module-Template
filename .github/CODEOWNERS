@@ -1,0 +1,11 @@
+# Code owners. Where a repository's rules require a code owner's approval, the owner named here is the
+# one whose approval counts, whoever opens a pull request. A module made from this template names its
+# own maintainer instead, on both lines.
+#
+# The last matching pattern wins. The line after `*` names the maintainer again for this file, so a
+# later, broader rule cannot take it away. Release files join this list in the pull request that adds
+# them.
+
+* @jpeet1218
+
+/.github/CODEOWNERS @jpeet1218
