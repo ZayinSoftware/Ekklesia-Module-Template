@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Fetches the Ekklesia release pinned in ci/platform.env into build/platform. ci/integration.sh runs
-# that release's own deployment test and builds its image from it. It is never a dependency of this
-# module.
+# Fetches a pinned Ekklesia release, whole, at its exact commit. It is never a dependency of this module.
 #
 #   bash ci/fetch-platform.sh
+#     The release in ci/platform.env, into build/platform: the one ci/integration.sh runs this module in.
+#   bash ci/fetch-platform.sh ci/release-tool.env build/release-tool
+#     The release whose release tool .github/workflows/release.yml runs.
 set -Eeuo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-pin_file="$root/ci/platform.env"
-out="$root/build/platform"
+pin_name="${1:-ci/platform.env}"
+pin_file="$root/$pin_name"
+out="$root/${2:-build/platform}"
 
 fail() {
   echo "fetch-platform: $*" >&2
@@ -18,9 +20,13 @@ fail() {
 pin() {
   local value
   value="$(sed -n "s/^$1=//p" "$pin_file")"
-  [[ -n "$value" ]] || fail "ci/platform.env has no $1."
+  [[ -n "$value" ]] || fail "$pin_name has no $1."
   printf '%s' "$value"
 }
+
+[[ -f "$pin_file" ]] || fail "there is no $pin_name."
+# The directory is replaced, so it is only ever one under build/.
+[[ "$out" =~ ^"$root"/build/[a-z][a-z-]*$ ]] || fail "the directory must be one under build/, such as build/platform."
 
 repository="$(pin EKKLESIA_PLATFORM_REPOSITORY)"
 tag="$(pin EKKLESIA_PLATFORM_TAG)"

@@ -1,0 +1,4 @@
+# Who may start this module's release workflow: one GitHub login a line. The user who starts a run and
+# the user who triggers each attempt must both be listed. A module made from this template names its own
+# maintainer. Changed only in a reviewed pull request.
+jpeet1218

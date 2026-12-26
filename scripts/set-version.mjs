@@ -1,7 +1,11 @@
 // Writes this module's version to the three places that state it: package.json,
 // ekklesia.module.json, and src/version.ts. Ekklesia refuses a package in which they differ.
 //
+// For trying a package under another version on your own computer. main always states
+// 0.0.0-development, and a release needs none of this: its workflow writes the version itself.
+//
 //   pnpm version:set 0.2.0
+//   pnpm version:set 0.0.0-development      (put main's back)
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

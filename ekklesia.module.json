@@ -3,7 +3,7 @@
   "id": "example",
   "name": "Example Module",
   "description": "A minimal Ekklesia module template with backend behavior and optional primary and display UI.",
-  "version": "0.1.0",
+  "version": "0.0.0-development",
   "compatibility": {
     "platform": ">=0.2.12 <0.3.0",
     "moduleSdk": ">=0.2.6 <0.3.0"

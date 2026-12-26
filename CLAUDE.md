@@ -41,8 +41,10 @@ them differently.
 
 ## Working conventions
 
-- One branch per pull request, from an up-to-date `main`. Do not push to `main`, and do not create or
-  push a release tag.
+- One branch per pull request, from an up-to-date `main`. Do not push to `main`, do not create or push a
+  release tag, and do not start the `Release module` workflow: a listed maintainer does.
+- `main` states `0.0.0-development` in every version file. Never write a released version there, and never
+  edit `.github/workflows/release.yml` on its own: it is Ekklesia's file (`README.md`, "Releasing").
 - `main` merges only through its merge queue, after the maintainer's approval. Agents do not merge, do
   not add a pull request to the queue, and do not turn on auto-merge.
 - Independent tasks may run at the same time; dependencies decide the order. Work each pull request in

@@ -200,4 +200,5 @@ Still yours to do:
      and write drizzle/meta/_ekklesia.json again. Never edit a migration after it has shipped.
   5. Delete scripts/rename-module.mjs, ci/rename-proof.sh, and the "rename" job in
      .github/workflows/ci.yml. They have done their job.
-  6. Name your own maintainer in .github/CODEOWNERS.`);
+  6. Name your own maintainer in .github/CODEOWNERS and .github/release-maintainers.txt.
+  7. Before the first release, follow "Releasing" in README.md.`);

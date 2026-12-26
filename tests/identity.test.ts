@@ -108,11 +108,48 @@ describe("merging to main", () => {
   });
 });
 
+/** One value of a file that pins an Ekklesia release. */
+async function pinned(file: string, name: string): Promise<string | undefined> {
+  return new RegExp(`^${name}=(.+)$`, "mu").exec(await readText(file))?.[1];
+}
+
+describe("releasing", () => {
+  it("takes the release tool from one released Ekklesia, by its tag and commit", async () => {
+    const pin = (name: string) => pinned("ci/release-tool.env", name);
+    expect(await pin("EKKLESIA_PLATFORM_REPOSITORY")).toBe(
+      "https://github.com/ZayinSoftware/Ekklesia.git",
+    );
+    expect(await pin("EKKLESIA_PLATFORM_TAG")).toMatch(/^v\d+\.\d+\.\d+$/u);
+    expect(await pin("EKKLESIA_PLATFORM_COMMIT")).toMatch(/^[0-9a-f]{40}$/u);
+  });
+
+  it("compares the release workflow with that release's in every pull request", async () => {
+    expect(await readText(".github/workflows/ci.yml")).toContain(
+      "cmp build/release-tool/scripts/module-release/release.yml .github/workflows/release.yml",
+    );
+  });
+
+  it("names who may release, and gives what decides a release a code owner", async () => {
+    const maintainers = (await readText(".github/release-maintainers.txt"))
+      .split("\n")
+      .filter((line) => line.trim() !== "" && !line.startsWith("#"));
+    expect(maintainers.length).toBeGreaterThan(0);
+    const owners = await readText(".github/CODEOWNERS");
+    for (const file of [
+      "/.github/workflows/",
+      "/.github/release-maintainers.txt",
+      "/.github/unfinished-releases.txt",
+      "/.github/release-authorizations/",
+      "/ci/release-tool.env",
+      "/ci/fetch-platform.sh",
+    ]) {
+      expect(owners).toMatch(new RegExp(`^${file.replaceAll(".", "\\.")} @\\S+$`, "mu"));
+    }
+  });
+});
+
 describe("the integration test", () => {
-  const pin = async (name: string) => {
-    const line = new RegExp(`^${name}=(.+)$`, "mu").exec(await readText("ci/platform.env"));
-    return line?.[1];
-  };
+  const pin = (name: string) => pinned("ci/platform.env", name);
 
   // The range is a promise to every installation it admits, so the oldest one is what CI runs.
   it("runs in the oldest Ekklesia the manifest admits", async () => {

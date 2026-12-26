@@ -29,7 +29,8 @@ what is still yours to do. `pnpm verify` must pass before and after.
 
 Before you protect the new repository's `main`:
 
-- Name your own maintainer in `.github/CODEOWNERS`. It names this template's.
+- Name your own maintainer in `.github/CODEOWNERS` and `.github/release-maintainers.txt`. They name
+  this template's.
 - Delete the `rename` job from `.github/workflows/ci.yml`, with `ci/rename-proof.sh` and
   `scripts/rename-module.mjs`. A module's required checks are `verify`, `package`, and `integration`. If
   `rename` stays a required check after its job is gone, nothing can merge.
@@ -57,6 +58,8 @@ uses) and **pnpm** at the version `packageManager` pins, through Corepack.
 | `ci/integration.sh` | Installs that package into a real Ekklesia and uses it there, in a real browser. |
 | `ci/received-package.sh` | Proves that package is the one the `package` job built, before it is used. |
 | `ci/platform.env`, `ci/fetch-platform.sh` | Which Ekklesia release that is, and how CI fetches it. |
+| `.github/workflows/release.yml`, `ci/release-tool.env` | The release workflow every first-party module runs, and which Ekklesia release its tool comes from. |
+| `.github/release-maintainers.txt`, `.github/unfinished-releases.txt` | Who may release, and which versions were given up. |
 | `.github/workflows/ci.yml` | CI: verify, package, integration, and the template's own rename check, for pull requests, a merge queue, and `main`. |
 | `.github/CODEOWNERS` | Whose approval counts when `main` requires a code owner's. |
 
@@ -109,7 +112,9 @@ after a rename. `tests/module-ui.test.ts` does the same for the built UI artifac
 | Table prefix `<id>_` (hyphens become underscores) | Every table, and the migration SQL |
 | Version | `package.json`, `ekklesia.module.json`, `src/version.ts` |
 
-Change the version with `pnpm version:set <version>`, which writes all three.
+On `main` all three state `0.0.0-development`, and a pull request never changes them: the release
+workflow writes the released version into its own commit. `pnpm version:set <version>` writes all three
+for a package you want to try on your own computer.
 
 ## Rules the host enforces
 
@@ -213,10 +218,22 @@ For your own module:
   with kiosk displays, `EKKLESIA_SMOKE_DISPLAY_DEVICE=1` also pairs a display and restarts it;
   Signage's `ci/integration.sh` is the worked example, and it also runs against Ekklesia's `main`.
 
-## What is deliberately not here
+## Releasing
 
-- **A release workflow.** Tagging and publishing are a maintainer's decision per module. Signage's
-  `Release Signage` workflow is the worked example.
+This is for the project's own (first-party) modules. Ekklesia installs a module only from a release that
+such a module's workflow signed.
+
+**Actions → Release module → Run workflow** makes the whole release: it writes the version, runs
+`pnpm verify`, builds the package once, installs it into Ekklesia, and publishes it with everything an
+installer checks. Tick **Dry run** to rehearse. Ekklesia's
+[guide to releasing a module](https://github.com/ZayinSoftware/Ekklesia/blob/main/docs/module-development/releasing.md)
+says what each step does, which settings the repository needs, and what to do when a run fails.
+
+- `release.yml` is Ekklesia's file, unchanged, and its tool refuses to run from any other text. To change
+  how your module is checked or packaged, change `pnpm verify`, `ci/package.sh`, or `ci/integration.sh`.
+- `ci/release-tool.env` pins the Ekklesia release the tool comes from. To take a newer one, move the pin
+  and copy that release's `scripts/module-release/release.yml` in one pull request. CI compares the two.
+- Ekklesia must list your module first. This template is not a module, so its own run is always refused.
 
 ## Habits worth starting with
 
