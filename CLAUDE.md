@@ -44,7 +44,8 @@ them differently.
 - One branch per pull request, from an up-to-date `main`. Do not push to `main`, do not create or push a
   release tag, and do not start the `Release module` workflow: a listed maintainer does.
 - `main` states `0.0.0-development` in every version file. Never write a released version there, and never
-  edit `.github/workflows/release.yml` on its own: it is Ekklesia's file (`README.md`, "Releasing").
+  edit `.github/workflows/release.yml` or `ci/fetch-platform.sh` on its own: they are Ekklesia's files
+  (`README.md`, "Releasing").
 - `main` merges only through its merge queue, and only the maintainer approves. An agent adds a pull
   request to the queue, through the automation account only, when all of this holds:
   - the ruleset of `main` requires the merge queue, and that rule is active;

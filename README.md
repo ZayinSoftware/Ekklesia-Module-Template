@@ -229,10 +229,12 @@ installer checks. Tick **Dry run** to rehearse. Ekklesia's
 [guide to releasing a module](https://github.com/ZayinSoftware/Ekklesia/blob/main/docs/module-development/releasing.md)
 says what each step does, which settings the repository needs, and what to do when a run fails.
 
-- `release.yml` is Ekklesia's file, unchanged, and its tool refuses to run from any other text. To change
-  how your module is checked or packaged, change `pnpm verify`, `ci/package.sh`, or `ci/integration.sh`.
+- `release.yml` and `ci/fetch-platform.sh` are Ekklesia's files, unchanged, and its tool refuses to run
+  with any other text. To change how your module is checked or packaged, change `pnpm verify`,
+  `ci/package.sh`, or `ci/integration.sh`.
 - `ci/release-tool.env` pins the Ekklesia release the tool comes from. To take a newer one, move the pin
-  and copy that release's `scripts/module-release/release.yml` in one pull request. CI compares the two.
+  and copy that release's `release.yml` and `fetch-platform.sh` from `scripts/module-release/` in one pull
+  request. CI compares them.
 - Ekklesia must list your module first. This template is not a module, so its own run is always refused.
 
 ## Habits worth starting with

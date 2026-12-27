@@ -123,10 +123,11 @@ describe("releasing", () => {
     expect(await pin("EKKLESIA_PLATFORM_COMMIT")).toMatch(/^[0-9a-f]{40}$/u);
   });
 
-  it("compares the release workflow with that release's in every pull request", async () => {
-    expect(await readText(".github/workflows/ci.yml")).toContain(
-      "cmp build/release-tool/scripts/module-release/release.yml .github/workflows/release.yml",
-    );
+  it("compares Ekklesia's two release files with that release's in every pull request", async () => {
+    const ci = await readText(".github/workflows/ci.yml");
+    const tool = "build/release-tool/scripts/module-release";
+    expect(ci).toContain(`cmp ${tool}/release.yml .github/workflows/release.yml`);
+    expect(ci).toContain(`cmp ${tool}/fetch-platform.sh ci/fetch-platform.sh`);
   });
 
   it("names who may release, and gives what decides a release a code owner", async () => {
