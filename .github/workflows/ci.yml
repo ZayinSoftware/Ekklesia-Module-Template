@@ -2,8 +2,9 @@ name: CI
 
 # A standalone module repository: every job installs with --frozen-lockfile from this repository's
 # own pnpm-lock.yaml and takes Ekklesia's module-development packages (@ekklesia/*) from Ekklesia's
-# public package registry (.npmrc). Only the integration job fetches Ekklesia's source: one release,
-# pinned in ci/platform.env, to run the module in. It is never a dependency.
+# public package registry (.npmrc). Two jobs fetch Ekklesia's source: verify, to compare the release
+# files with the release pinned in ci/release-tool.env, and integration, to run the module in the one
+# pinned in ci/platform.env. It is never a dependency.
 #
 # The trust rules are the platform's own:
 #   * every action is pinned by a full commit SHA;
@@ -57,6 +58,15 @@ jobs:
           corepack enable
           corepack install
           pnpm install --frozen-lockfile
+
+      # The release workflow, and the command that fetches its tool, are Ekklesia's own files, unchanged,
+      # from the release the tool is pinned to. The tool refuses to release with any other; this says so
+      # in the pull request that changes one.
+      - name: Check the release files are the pinned tool's
+        run: |
+          bash ci/fetch-platform.sh ci/release-tool.env build/release-tool
+          cmp build/release-tool/scripts/module-release/release.yml .github/workflows/release.yml
+          cmp build/release-tool/scripts/module-release/fetch-platform.sh ci/fetch-platform.sh
 
       - name: Lint
         run: pnpm lint

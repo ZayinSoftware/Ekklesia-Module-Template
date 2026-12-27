@@ -29,7 +29,8 @@ what is still yours to do. `pnpm verify` must pass before and after.
 
 Before you protect the new repository's `main`:
 
-- Name your own maintainer in `.github/CODEOWNERS`. It names this template's.
+- Name your own maintainer in `.github/CODEOWNERS` and `.github/release-maintainers.txt`. They name
+  this template's.
 - Delete the `rename` job from `.github/workflows/ci.yml`, with `ci/rename-proof.sh` and
   `scripts/rename-module.mjs`. A module's required checks are `verify`, `package`, and `integration`. If
   `rename` stays a required check after its job is gone, nothing can merge.
@@ -57,6 +58,8 @@ uses) and **pnpm** at the version `packageManager` pins, through Corepack.
 | `ci/integration.sh` | Installs that package into a real Ekklesia and uses it there, in a real browser. |
 | `ci/received-package.sh` | Proves that package is the one the `package` job built, before it is used. |
 | `ci/platform.env`, `ci/fetch-platform.sh` | Which Ekklesia release that is, and how CI fetches it. |
+| `.github/workflows/release.yml`, `ci/release-tool.env` | The release workflow every first-party module runs, and which Ekklesia release its tool comes from. |
+| `.github/release-maintainers.txt`, `.github/unfinished-releases.txt` | Who may release, and which versions were given up. |
 | `.github/workflows/ci.yml` | CI: verify, package, integration, and the template's own rename check, for pull requests, a merge queue, and `main`. |
 | `.github/CODEOWNERS` | Whose approval counts when `main` requires a code owner's. |
 
@@ -109,7 +112,9 @@ after a rename. `tests/module-ui.test.ts` does the same for the built UI artifac
 | Table prefix `<id>_` (hyphens become underscores) | Every table, and the migration SQL |
 | Version | `package.json`, `ekklesia.module.json`, `src/version.ts` |
 
-Change the version with `pnpm version:set <version>`, which writes all three.
+On `main` all three state `0.0.0-development`, and a pull request never changes them: the release
+workflow writes the released version into its own commit. `pnpm version:set <version>` writes all three
+for a package you want to try on your own computer.
 
 ## Rules the host enforces
 
@@ -128,11 +133,7 @@ is the authority; this is the short list a new module trips over.
 - **Migrations are forward-only.** Generate one with `pnpm migration:generate --name=lowercase_name`,
   review the SQL, and add its tag to `drizzle/meta/_ekklesia.json` as `none` or
   `approval-required`. A shipped migration is never edited; a change is a new migration. A test
-  pins each migration's checksum so an accidental edit fails. (The script sets
-  `NODE_OPTIONS=--conditions=import` because Drizzle Kit loads the schema with `require`, and
-  `@ekklesia/module-database` 0.2.12 exports itself to `import` only:
-  [Ekklesia #31](https://github.com/ZayinSoftware/Ekklesia/issues/31). On Windows, run it from a
-  POSIX shell.)
+  pins each migration's checksum so an accidental edit fails.
 - **Every route names a permission the manifest declares, and a body limit.** `maxBodyBytes: 0`
   means "no body accepted".
 - **Navigation belongs to the host.** Declare pages in the manifest and render the page
@@ -145,10 +146,11 @@ is the authority; this is the short list a new module trips over.
 
 ## Compatibility
 
-The template targets the Ekklesia **0.2.12** package train, the first one on npm: manifest version 10
-and Module Database ABI v1. Its manifest claims `platform: ">=0.2.12 <0.3.0"`.
+The template targets the Ekklesia **0.2.13** package train: manifest version 10 and Module Database
+ABI v1. Its manifest claims `platform: ">=0.2.13 <0.3.0"`, because 0.2.13 is the first Ekklesia that can
+be installed from its release.
 
-- `package.json` takes the `@ekklesia/*` packages as `^0.2.12` ranges, except `@ekklesia/module-pack`,
+- `package.json` takes the `@ekklesia/*` packages as `^0.2.13` ranges, except `@ekklesia/module-pack`,
   which is pinned exactly. `pnpm-lock.yaml` pins every package's exact version and integrity, so
   always install with `--frozen-lockfile` unless you mean to change a dependency.
 - Always name a version when you add an `@ekklesia/*` package. npm's `latest` tag is an empty
@@ -160,7 +162,7 @@ and Module Database ABI v1. Its manifest claims `platform: ">=0.2.12 <0.3.0"`.
 
 This train also carries contracts the template does not use: scoped permissions, scope directories,
 relationship grants, and account display names. Ekklesia's own in-repository example shows each one:
-[`templates/module` at `v0.2.12`](https://github.com/ZayinSoftware/Ekklesia/tree/v0.2.12/templates/module).
+[`templates/module` at `v0.2.13`](https://github.com/ZayinSoftware/Ekklesia/tree/v0.2.13/templates/module).
 Its `main` branch may show contracts that are not published yet.
 
 ## Packaging
@@ -213,14 +215,28 @@ For your own module:
   with kiosk displays, `EKKLESIA_SMOKE_DISPLAY_DEVICE=1` also pairs a display and restarts it;
   Signage's `ci/integration.sh` is the worked example, and it also runs against Ekklesia's `main`.
 
-## What is deliberately not here
+## Releasing
 
-- **A release workflow.** Tagging and publishing are a maintainer's decision per module. Signage's
-  `Release Signage` workflow is the worked example.
+This is for the project's own (first-party) modules. Ekklesia installs a module only from a release that
+such a module's workflow signed.
+
+**Actions → Release module → Run workflow** makes the whole release: it writes the version, runs
+`pnpm verify`, builds the package once, installs it into Ekklesia, and publishes it with everything an
+installer checks. Tick **Dry run** to rehearse. Ekklesia's
+[guide to releasing a module](https://github.com/ZayinSoftware/Ekklesia/blob/main/docs/module-development/releasing.md)
+says what each step does, which settings the repository needs, and what to do when a run fails.
+
+- `release.yml` and `ci/fetch-platform.sh` are Ekklesia's files, unchanged, and its tool refuses to run
+  with any other text. To change how your module is checked or packaged, change `pnpm verify`,
+  `ci/package.sh`, or `ci/integration.sh`.
+- `ci/release-tool.env` pins the Ekklesia release the tool comes from. To take a newer one, move the pin
+  and copy that release's `release.yml` and `fetch-platform.sh` from `scripts/module-release/` in one pull
+  request. CI compares them.
+- Ekklesia must list your module first. This template is not a module, so its own run is always refused.
 
 ## Habits worth starting with
 
-Each of these comes from a defect found in a real module, after its tests were green.
+The first six come from defects found in a real module, after its tests were green.
 
 1. **Anything that waits must know when it will look again.** A state with no timer armed and no
    event that wakes it is a stuck state, however correct it looked when it was entered.
@@ -233,6 +249,8 @@ Each of these comes from a defect found in a real module, after its tests were g
 5. **Write the comment after the test.** A comment, README, or ADR that describes behaviour no test
    shows will be wrong sooner than the code.
 6. **An enabled button does something.** If an action means nothing in a state, disable it there.
+7. **Never remove a stored file while starting.** If an update fails, Ekklesia puts the module's tables
+   back, not its files, so the version before would miss them. Remove files later, once it runs.
 
 ## License
 

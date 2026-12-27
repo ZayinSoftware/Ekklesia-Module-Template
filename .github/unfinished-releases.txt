@@ -1,0 +1,8 @@
+# Versions that will never be released, although a release of them was begun. While a version's tag or
+# release branch exists and it is neither finished nor listed here, no other version is released. One line
+# each, and only in a reviewed pull request:
+#
+#   <version> abandoned <YYYY-MM-DD> <reason>
+#   <version> unavailable <YYYY-MM-DD> sha256:<release manifest digest> <reason>
+#
+# A reason cannot contain "#". When to use which: "One release at a time" in Ekklesia's docs/module-development/releasing.md.

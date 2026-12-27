@@ -1,6 +1,6 @@
 {
   "name": "@ekklesia/module-template",
-  "version": "0.1.0",
+  "version": "0.0.0-development",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -27,7 +27,7 @@
   "scripts": {
     "build": "tsc --project tsconfig.build.json && ekklesia-build-module-ui",
     "lint": "biome lint .",
-    "migration:generate": "NODE_OPTIONS=--conditions=import drizzle-kit generate --config=drizzle.config.ts",
+    "migration:generate": "drizzle-kit generate --config=drizzle.config.ts",
     "package": "bash ci/package.sh",
     "prepack": "pnpm run build",
     "test": "vitest run",
@@ -37,20 +37,20 @@
     "version:set": "node scripts/set-version.mjs"
   },
   "dependencies": {
-    "@ekklesia/design-tokens": "^0.2.12",
-    "@ekklesia/module-database": "^0.2.12",
-    "@ekklesia/module-sdk": "^0.2.12",
-    "@ekklesia/module-ui-sdk": "^0.2.12",
-    "@ekklesia/ui": "^0.2.12",
+    "@ekklesia/design-tokens": "^0.2.13",
+    "@ekklesia/module-database": "^0.2.13",
+    "@ekklesia/module-sdk": "^0.2.13",
+    "@ekklesia/module-ui-sdk": "^0.2.13",
+    "@ekklesia/ui": "^0.2.13",
     "drizzle-orm": "0.45.2",
     "react": "19.2.8",
     "react-dom": "19.2.8"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.3",
-    "@ekklesia/module-pack": "0.2.12",
-    "@ekklesia/module-ui-build": "^0.2.12",
-    "@ekklesia/typescript-config": "^0.2.12",
+    "@ekklesia/module-pack": "0.2.13",
+    "@ekklesia/module-ui-build": "^0.2.13",
+    "@ekklesia/typescript-config": "^0.2.13",
     "@types/node": "24.13.3",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
