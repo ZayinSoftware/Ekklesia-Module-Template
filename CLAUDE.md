@@ -69,7 +69,9 @@ pnpm install --frozen-lockfile
 pnpm verify
 bash ci/rename-proof.sh     # the template only
 pnpm package                # needs a commit; writes build/module-package/
+bash ci/fetch-platform.sh && bash ci/integration.sh     # needs Docker and the package
 ```
 
-A passing unit test is not evidence that a browser or database behaviour works. This template has no
-integration job; `README.md` says what to add before relying on one.
+A passing unit test is not evidence that a browser or database behaviour works. The integration test
+shows that the module installs, opens, and keeps its data in a real Ekklesia; `README.md` says what it
+does not cover.
