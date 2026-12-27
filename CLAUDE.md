@@ -44,17 +44,28 @@ them differently.
 - One branch per pull request, from an up-to-date `main`. Do not push to `main`, and do not create or
   push a release tag.
 - `main` merges only through its merge queue, and only the maintainer approves. An agent adds a pull
-  request to the queue only when all of this holds: the maintainer approved its latest commit, and every
-  required check passed on that commit; nobody asked to hold it, and no reviewer's request for changes is
-  unanswered; its base is `main`, and everything it depends on has merged; and its overlaps are reviewed,
-  with everything merged since it last took `main` and with every pull request ahead of it in the queue.
-  GitHub does the merge. Agents never merge, never bypass a rule, and never move a pull request to the
-  front of the queue.
+  request to the queue, through the automation account only, when all of this holds:
+  - the ruleset of `main` requires the merge queue, and that rule is active;
+  - the maintainer approved the latest commit, and every required check passed on that commit;
+  - the maintainer has not asked to hold it: no `hold` label, and no such request in the pull request or
+    the project;
+  - the overlap review below found nothing unresolved;
+  - its base is `main`, and every pull request it depends on has merged;
+  - the independent reviewer has no "Changes requested" review outstanding on that commit, unless the
+    maintainer has answered it. The author's own reply does not count.
+
+  Where the maintainer has set an order, queue in that order. GitHub does the merge: an agent never
+  merges, never bypasses a rule, and never moves a pull request to the front of the queue. The
+  independent reviewer's account stays read-only and queues nothing.
 - Independent tasks may run at the same time; dependencies decide the order. Work each pull request in
   its own Git worktree and branch, and coordinate changes to shared files, migrations, and CI
-  workflows with any other branch that makes them. Before a pull request merges, fetch `main`, bring
-  it into the branch when it has advanced, and review every overlap. The module is developed,
-  versioned, and released on its own, against published Ekklesia packages only.
+  workflows with any other branch that makes them.
+- Before a pull request enters the queue, fetch `main` and review its overlaps with everything merged
+  since the branch last took `main`, and with every pull request ahead of it in the queue. Where they
+  overlap, wait for the other to merge, bring `main` into the branch, and resolve and review them.
+  Otherwise leave the branch as it is: the queue tests it on the current `main`, and a push would cancel
+  the maintainer's approval.
+- The module is developed, versioned, and released on its own, against published Ekklesia packages only.
 - A change that needs a platform contract change is two pull requests: Ekklesia first, then here.
   Do not copy platform logic in to avoid that.
 - Something wrong that is outside the task gets an issue in the repository it belongs to, with the
