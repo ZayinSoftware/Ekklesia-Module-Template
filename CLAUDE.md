@@ -45,10 +45,13 @@ them differently.
   release tag, and do not start the `Release module` workflow: a listed maintainer does.
 - `main` states `0.0.0-development` in every version file. Never write a released version there, and never
   edit `.github/workflows/release.yml` on its own: it is Ekklesia's file (`README.md`, "Releasing").
-- `main` merges only through its merge queue, and only the maintainer approves. An agent may add a pull
-  request to the queue when the maintainer has approved its latest commit, every required check passed on
-  that commit, nobody asked to hold it, and its overlaps are reviewed. Agents never merge themselves,
-  never bypass a rule, and never move a pull request ahead of others.
+- `main` merges only through its merge queue, and only the maintainer approves. An agent adds a pull
+  request to the queue only when all of this holds: the maintainer approved its latest commit, and every
+  required check passed on that commit; nobody asked to hold it, and no reviewer's request for changes is
+  unanswered; its base is `main`, and everything it depends on has merged; and its overlaps are reviewed,
+  with everything merged since it last took `main` and with every pull request ahead of it in the queue.
+  GitHub does the merge. Agents never merge, never bypass a rule, and never move a pull request to the
+  front of the queue.
 - Independent tasks may run at the same time; dependencies decide the order. Work each pull request in
   its own Git worktree and branch, and coordinate changes to shared files, migrations, and CI
   workflows with any other branch that makes them. Before a pull request merges, fetch `main`, bring
