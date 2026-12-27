@@ -31,8 +31,8 @@ Before you protect the new repository's `main`:
 
 - Name your own maintainer in `.github/CODEOWNERS`. It names this template's.
 - Delete the `rename` job from `.github/workflows/ci.yml`, with `ci/rename-proof.sh` and
-  `scripts/rename-module.mjs`. A module's required checks are `verify` and `package`. If `rename` stays
-  a required check after its job is gone, nothing can merge.
+  `scripts/rename-module.mjs`. A module's required checks are `verify`, `package`, and `integration`. If
+  `rename` stays a required check after its job is gone, nothing can merge.
 
 The workflow already runs for a merge queue (`merge_group`), so you can switch one on.
 
@@ -54,7 +54,10 @@ uses) and **pnpm** at the version `packageManager` pins, through Corepack.
 | `tests/` | The manifest, runtime, migration, and built-artifact tests, and `identity.test.ts`. |
 | `scripts/validate-module.mjs` | Reads the **built** module the way Ekklesia reads it. |
 | `ci/package.sh` | Builds the Ekklesia Module Package an installation installs. |
-| `.github/workflows/ci.yml` | CI: verify, package, and the template's own rename check, for pull requests, a merge queue, and `main`. |
+| `ci/integration.sh` | Installs that package into a real Ekklesia and uses it there, in a real browser. |
+| `ci/received-package.sh` | Proves that package is the one the `package` job built, before it is used. |
+| `ci/platform.env`, `ci/fetch-platform.sh` | Which Ekklesia release that is, and how CI fetches it. |
+| `.github/workflows/ci.yml` | CI: verify, package, integration, and the template's own rename check, for pull requests, a merge queue, and `main`. |
 | `.github/CODEOWNERS` | Whose approval counts when `main` requires a code owner's. |
 
 The primary UI, the display, and the contribution are each optional, and the build succeeds with
@@ -179,12 +182,39 @@ choice either way:
 MODULE_PACK_TARGET=linux-x64-glibc pnpm package
 ```
 
+## Testing inside Ekklesia
+
+```bash
+bash ci/package.sh
+bash ci/fetch-platform.sh
+bash ci/integration.sh        # needs Docker; about 15 minutes
+```
+
+This installs the real package into the Ekklesia release `ci/platform.env` names and runs that
+release's own deployment test on it. The test applies the module's migrations and opens its pages,
+Settings, and display in a real browser. It then restarts the server, disables and enables the module,
+removes and reinstalls it, and checks that it answers again with its migration history kept. CI does the
+same on every pull request, as the `integration` check, with the exact package the `package` job built: it
+refuses any other bytes, and refuses to run without that job's digest.
+
+**Only the template's own data is checked.** Ekklesia's test writes a row to `example_records` and reads
+it back after every step. It has no such step for a module with another id. It only asks for a 200, which
+an empty module gives as well.
+
+For your own module:
+
+- Set `probe_route` in `ci/integration.sh` to one of your `GET` routes. It must answer 200 to the
+  installation's owner while the module has no data.
+- Keep `ci/platform.env` at the oldest release the manifest admits. A test compares the two.
+- Add a check of your own data before you say that it survives a restart or a reinstallation: write
+  through your API, then read the same thing back afterwards.
+- It proves that the module installs, loads, and comes back. It knows nothing about your own screens, so
+  a behaviour only a browser or a real database can show still needs a check of its own. For a module
+  with kiosk displays, `EKKLESIA_SMOKE_DISPLAY_DEVICE=1` also pairs a display and restarts it;
+  Signage's `ci/integration.sh` is the worked example, and it also runs against Ekklesia's `main`.
+
 ## What is deliberately not here
 
-- **An integration job.** Installing the real package into a real Ekklesia and driving it in a
-  browser needs a pinned platform checkout and Docker. The Signage module's `ci/integration.sh` is
-  the worked example. Add one before you rely on any behaviour only a browser or a real database
-  can show; unit tests passing is not that evidence.
 - **A release workflow.** Tagging and publishing are a maintainer's decision per module. Signage's
   `Release Signage` workflow is the worked example.
 

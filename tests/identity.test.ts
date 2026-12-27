@@ -107,3 +107,29 @@ describe("merging to main", () => {
     expect(await readText(".github/CODEOWNERS")).toMatch(/^\* @\S+$/mu);
   });
 });
+
+describe("the integration test", () => {
+  const pin = async (name: string) => {
+    const line = new RegExp(`^${name}=(.+)$`, "mu").exec(await readText("ci/platform.env"));
+    return line?.[1];
+  };
+
+  // The range is a promise to every installation it admits, so the oldest one is what CI runs.
+  it("runs in the oldest Ekklesia the manifest admits", async () => {
+    const manifest = parseModuleManifest(await readJson("ekklesia.module.json"));
+    const oldest = /^(?:>=|\^)(\d+\.\d+\.\d+)(?:\s|$)/u.exec(manifest.compatibility.platform)?.[1];
+    expect(oldest).toBeDefined();
+    expect(await pin("EKKLESIA_PLATFORM_TAG")).toBe(`v${oldest}`);
+    expect(await pin("EKKLESIA_PLATFORM_COMMIT")).toMatch(/^[0-9a-f]{40}$/u);
+  });
+
+  it("installs the package CI built, and always removes the Docker stacks it started", async () => {
+    const workflow = await readText(".github/workflows/ci.yml");
+    const job = /^ {2}integration:\n(?: {4}.*\n|\n)+/mu.exec(workflow)?.[0] ?? "";
+    expect(job).toMatch(/EXPECTED_PACKAGE_SHA256: \$\{\{ needs\.package\.outputs\.sha256 \}\}/u);
+    expect(job).not.toContain("ci/package.sh");
+    const steps = job.split(/^ {6}- name: /mu);
+    expect(steps.at(-1)).toContain("if: always()");
+    expect(steps.at(-1)).toContain("ci-sweep.sh --job");
+  });
+});
