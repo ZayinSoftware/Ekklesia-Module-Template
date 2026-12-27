@@ -133,11 +133,7 @@ is the authority; this is the short list a new module trips over.
 - **Migrations are forward-only.** Generate one with `pnpm migration:generate --name=lowercase_name`,
   review the SQL, and add its tag to `drizzle/meta/_ekklesia.json` as `none` or
   `approval-required`. A shipped migration is never edited; a change is a new migration. A test
-  pins each migration's checksum so an accidental edit fails. (The script sets
-  `NODE_OPTIONS=--conditions=import` because Drizzle Kit loads the schema with `require`, and
-  `@ekklesia/module-database` 0.2.12 exports itself to `import` only:
-  [Ekklesia #31](https://github.com/ZayinSoftware/Ekklesia/issues/31). On Windows, run it from a
-  POSIX shell.)
+  pins each migration's checksum so an accidental edit fails.
 - **Every route names a permission the manifest declares, and a body limit.** `maxBodyBytes: 0`
   means "no body accepted".
 - **Navigation belongs to the host.** Declare pages in the manifest and render the page
@@ -150,10 +146,11 @@ is the authority; this is the short list a new module trips over.
 
 ## Compatibility
 
-The template targets the Ekklesia **0.2.12** package train, the first one on npm: manifest version 10
-and Module Database ABI v1. Its manifest claims `platform: ">=0.2.12 <0.3.0"`.
+The template targets the Ekklesia **0.2.13** package train: manifest version 10 and Module Database
+ABI v1. Its manifest claims `platform: ">=0.2.13 <0.3.0"`, because 0.2.13 is the first Ekklesia that can
+be installed from its release.
 
-- `package.json` takes the `@ekklesia/*` packages as `^0.2.12` ranges, except `@ekklesia/module-pack`,
+- `package.json` takes the `@ekklesia/*` packages as `^0.2.13` ranges, except `@ekklesia/module-pack`,
   which is pinned exactly. `pnpm-lock.yaml` pins every package's exact version and integrity, so
   always install with `--frozen-lockfile` unless you mean to change a dependency.
 - Always name a version when you add an `@ekklesia/*` package. npm's `latest` tag is an empty
@@ -165,7 +162,7 @@ and Module Database ABI v1. Its manifest claims `platform: ">=0.2.12 <0.3.0"`.
 
 This train also carries contracts the template does not use: scoped permissions, scope directories,
 relationship grants, and account display names. Ekklesia's own in-repository example shows each one:
-[`templates/module` at `v0.2.12`](https://github.com/ZayinSoftware/Ekklesia/tree/v0.2.12/templates/module).
+[`templates/module` at `v0.2.13`](https://github.com/ZayinSoftware/Ekklesia/tree/v0.2.13/templates/module).
 Its `main` branch may show contracts that are not published yet.
 
 ## Packaging
