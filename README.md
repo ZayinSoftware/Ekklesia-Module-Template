@@ -239,7 +239,7 @@ says what each step does, which settings the repository needs, and what to do wh
 
 ## Habits worth starting with
 
-Each of these comes from a defect found in a real module, after its tests were green.
+The first six come from defects found in a real module, after its tests were green.
 
 1. **Anything that waits must know when it will look again.** A state with no timer armed and no
    event that wakes it is a stuck state, however correct it looked when it was entered.
@@ -252,6 +252,8 @@ Each of these comes from a defect found in a real module, after its tests were g
 5. **Write the comment after the test.** A comment, README, or ADR that describes behaviour no test
    shows will be wrong sooner than the code.
 6. **An enabled button does something.** If an action means nothing in a state, disable it there.
+7. **Never remove a stored file while starting.** If an update fails, Ekklesia puts the module's tables
+   back, not its files, so the version before would miss them. Remove files later, once it runs.
 
 ## License
 
