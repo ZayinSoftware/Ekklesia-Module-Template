@@ -127,6 +127,9 @@ is the authority; this is the short list a new module trips over.
   reaches it through the context the host hands `register`, `start`, `stop`, and each route handler.
 - **`register` is declarative.** Declare routes, capabilities, and realtime channels there. Acquire
   resources in `start`, and release every one of them in `stop`.
+- **Work that reaches outside begins in `context.whenOpen`.** A `start` can be the trial of an update that
+  is undone. So timers, queues, messages, and calls to an outside service begin there. 0.2.13 has no
+  `whenOpen`; begin at once on it: `(context.whenOpen ?? ((work) => void work()))(…)`.
 - **The database is the executor you are given.** `context.services.database` is the only way to
   this module's tables, and it does not exist during `register`. Build Drizzle on it with
   `moduleDrizzle`. Never import another module's schema.
@@ -146,11 +149,11 @@ is the authority; this is the short list a new module trips over.
 
 ## Compatibility
 
-The template targets the Ekklesia **0.2.13** package train: manifest version 10 and Module Database
-ABI v1. Its manifest claims `platform: ">=0.2.13 <0.3.0"`, because 0.2.13 is the first Ekklesia that can
-be installed from its release.
+The template is built with the Ekklesia **0.2.14** package train: manifest version 10 and Module Database
+ABI v1. Its manifest claims `platform: ">=0.2.13 <0.3.0"`, because it needs nothing newer than 0.2.13,
+the first Ekklesia that can be installed from its release. CI runs it in that one.
 
-- `package.json` takes the `@ekklesia/*` packages as `^0.2.13` ranges, except `@ekklesia/module-pack`,
+- `package.json` takes the `@ekklesia/*` packages as `^0.2.14` ranges, except `@ekklesia/module-pack`,
   which is pinned exactly. `pnpm-lock.yaml` pins every package's exact version and integrity, so
   always install with `--frozen-lockfile` unless you mean to change a dependency.
 - Always name a version when you add an `@ekklesia/*` package. npm's `latest` tag is an empty
@@ -162,7 +165,7 @@ be installed from its release.
 
 This train also carries contracts the template does not use: scoped permissions, scope directories,
 relationship grants, and account display names. Ekklesia's own in-repository example shows each one:
-[`templates/module` at `v0.2.13`](https://github.com/ZayinSoftware/Ekklesia/tree/v0.2.13/templates/module).
+[`templates/module` at `v0.2.14`](https://github.com/ZayinSoftware/Ekklesia/tree/v0.2.14/templates/module).
 Its `main` branch may show contracts that are not published yet.
 
 ## Packaging
@@ -224,14 +227,17 @@ such a module's workflow signed.
 `pnpm verify`, builds the package once, installs it into Ekklesia, and publishes it with everything an
 installer checks. Tick **Dry run** to rehearse. Ekklesia's
 [guide to releasing a module](https://github.com/ZayinSoftware/Ekklesia/blob/main/docs/module-development/releasing.md)
-says what each step does, which settings the repository needs, and what to do when a run fails.
+says what each step does, which settings the repository needs, and what to do when a run fails. The
+maintainer approves once, after every check has passed and before anything is written. The title and
+notes are published exactly as the run shows them, so type them when you start it.
 
 - `release.yml` and `ci/fetch-platform.sh` are Ekklesia's files, unchanged, and its tool refuses to run
   with any other text. To change how your module is checked or packaged, change `pnpm verify`,
   `ci/package.sh`, or `ci/integration.sh`.
 - `ci/release-tool.env` pins the Ekklesia release the tool comes from. To take a newer one, move the pin
   and copy that release's `release.yml` and `fetch-platform.sh` from `scripts/module-release/` in one pull
-  request. CI compares them.
+  request. CI compares them, and checks that no other workflow names `release-app`, the environment that
+  holds the release key.
 - Ekklesia must list your module first. This template is not a module, so its own run is always refused.
 
 ## Habits worth starting with
